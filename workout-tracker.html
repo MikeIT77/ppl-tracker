@@ -1273,7 +1273,7 @@ function renderWorkout(){
         <div class="form-row">
           <div class="form-group"><label>Sets</label><input type="number" id="s-${idx}" value="${ex.sets}" readonly tabindex="-1" style="opacity:0.5;cursor:default;pointer-events:none;"></div>
           ${buildRepsInput(idx, ex.name, ex.reps)}
-          <div class="form-group"><label>Per Dumbbell (lbs)</label><input type="number" class="weight-input" id="w-${idx}" value="${lastWeights[ex.name]||''}" placeholder="0" min="0" step="2.5" oninput="updateMX55(${idx})"><span id="mx55-${idx}" style="font-size:11px;color:var(--accent);margin-top:3px;display:block;min-height:14px;">${lastWeights[ex.name]?getMX55Setting(lastWeights[ex.name])?`MX55 → Setting ${getMX55Setting(lastWeights[ex.name])}`:'':''}</span></div>
+          <div class="form-group"><label>Per Dumbbell (lbs)</label><input type="number" class="weight-input" id="w-${idx}" value="${lastWeights[ex.name]||''}" placeholder="0" min="0" step="2.5" oninput="updateMX55(${idx})"><span id="mx55-${idx}" style="font-size:11px;color:var(--accent);margin-top:3px;display:block;min-height:14px;">${getMX55Setting(lastWeights[ex.name])||''}</span></div>
         </div>
         <div class="form-row-2">
           <div class="form-group"><label>Duration (min)</label><input type="number" id="d-${idx}" placeholder="—" min="0"></div>
@@ -1292,21 +1292,28 @@ function renderWorkout(){
   document.getElementById('workout-body').appendChild(addBtn);
 }
 
-const MX55_SETTINGS = {5:1,10:2,15:3,20:4,25:5,30:6,35:7,40:8,45:9,50:10,55:11};
+// MX Select MX55 / EVO MX55: dial 1 = 10 lb, +5 lb per dial step, dials 1–10.
+// Both dials matched -> one setting. Dials one apart -> +2.5 lb (offset).
 function getMX55Setting(weight) {
-  const w = Math.round(parseFloat(weight));
-  if(!w || w <= 0) return null;
-  // Find exact match or round up to nearest setting
-  const keys = [5,10,15,20,25,30,35,40,45,50,55];
-  const match = keys.find(k => k >= w);
-  return match ? MX55_SETTINGS[match] : null;
+  const w = parseFloat(weight);
+  if(!isFinite(w) || w <= 0) return null;
+  if(w < 10) return 'MX55 min is 10 lb (Setting 1)';
+  if(w > 55) return 'MX55 max is 55 lb (Setting 10)';
+  const steps = Math.round((w - 10) / 2.5);
+  const snapped = 10 + steps * 2.5;
+  if(Math.abs(w - snapped) < 1e-9) {
+    if(steps % 2 === 0) return `MX55 → Setting ${steps / 2 + 1}`;
+    const lo = Math.floor(steps / 2) + 1;
+    return `MX55 → Dials ${lo} / ${lo + 1} (${snapped} lb, offset)`;
+  }
+  const near = 10 + Math.round((w - 10) / 2.5) * 2.5;
+  return getMX55Setting(near).replace('MX55 → ', 'MX55 → ~') + ` (nearest to ${w} lb)`;
 }
 function updateMX55(idx) {
   const val = document.getElementById(`w-${idx}`)?.value;
   const el  = document.getElementById(`mx55-${idx}`);
   if(!el) return;
-  const setting = getMX55Setting(val);
-  el.textContent = setting ? `MX55 → Setting ${setting}` : '';
+  el.textContent = getMX55Setting(val) || '';
 }
 
 // ─── TIMED EXERCISES (e.g. Plank) — reps field holds seconds ──────────────────
@@ -2854,7 +2861,7 @@ async function renderWorkoutFromPlan(planId, dayIdx) {
           <div class="form-row">
             <div class="form-group"><label>Sets</label><input type="number" id="s-${idx}" value="${ex.sets || ''}" readonly tabindex="-1" style="opacity:0.5;cursor:default;pointer-events:none;"></div>
             ${buildRepsInput(idx, ex.name, ex.reps)}
-            <div class="form-group"><label>Per Dumbbell (lbs)</label><input type="number" class="weight-input" id="w-${idx}" value="${lastWeights[ex.name]||''}" placeholder="0" min="0" step="2.5" oninput="updateMX55(${idx})"><span id="mx55-${idx}" style="font-size:11px;color:var(--accent);margin-top:3px;display:block;min-height:14px;">${lastWeights[ex.name]?getMX55Setting(lastWeights[ex.name])?`MX55 → Setting ${getMX55Setting(lastWeights[ex.name])}`:'':''}</span></div>
+            <div class="form-group"><label>Per Dumbbell (lbs)</label><input type="number" class="weight-input" id="w-${idx}" value="${lastWeights[ex.name]||''}" placeholder="0" min="0" step="2.5" oninput="updateMX55(${idx})"><span id="mx55-${idx}" style="font-size:11px;color:var(--accent);margin-top:3px;display:block;min-height:14px;">${getMX55Setting(lastWeights[ex.name])||''}</span></div>
           </div>
           <div class="form-row-2">
             <div class="form-group"><label>Duration (min)</label><input type="number" id="d-${idx}" placeholder="—" min="0"></div>
